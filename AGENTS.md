@@ -135,6 +135,67 @@ For local development:
 - Keep real values in untracked `.env`, `.env.local`, shell profile, or an external secret manager.
 - If a token is ever posted in a chat or issue, rotate it after the one-time bootstrap task finishes.
 
+## Repository Development Methodology
+
+Development should be driven by real incident families, not by isolated ad-hoc signatures. Use the following method for features, detectors, fixtures, and documentation.
+
+### 1. Build a real-case corpus
+
+For each supported attack family, create a sanitized case record based on public advisories, vendor notes, regulator reports, or incident write-ups. The record should contain:
+
+- Case identifier and source references.
+- Vulnerability class, CWE where available, affected component, and incident impact.
+- Canonical request shape, canonical response shape, and surrounding sequence context.
+- Statistical diagnosis signals, such as rarity, drift, status changes, size changes, latency changes, and egress novelty.
+- Semantic diagnosis labels, such as SSRF, SQL injection, path traversal, header-expression RCE, log-expression injection, auth-boundary confusion, or sensitive-data exposure.
+- Per-case mitigation, detection rule, regression fixture, and false-positive notes.
+
+Keep raw exploit payloads, secrets, credentials, customer data, and victim-specific traffic out of the repository. Prefer sanitized canonical shapes and synthetic fixtures.
+
+### 2. Canonicalize request/response pairs
+
+Analyze request and response pairs together. A request may look ordinary until its response, status transition, response schema, timing, backend egress, or follow-on sequence is included.
+
+Canonical pair processing must follow this order:
+
+1. Parse request and response.
+2. Mask secrets, tokens, cookies, credentials, personal data, and raw payload values.
+3. Normalize method, path family, query shape, header key/value classes, body media type, body schema, auth context, status class, response body schema, redirect class, and error family.
+4. Attach context such as latency bucket, size buckets, retry count, caller class, upstream service class, and egress destination class.
+5. Generate deterministic request, response, pair, and sequence fingerprints.
+6. Compare with baselines and the real-case corpus.
+7. Emit an explainable finding with evidence, confidence, mapped cases, and mitigation hints.
+
+No storage, replay, or AI/LLM submission may happen before the masking stage succeeds.
+
+### 3. Diagnose statistically and semantically
+
+Statistical diagnosis answers whether the pair is unusual for its service, route, caller, and time window. Prefer robust, explainable baselines such as median/MAD, EWMA, rolling percentiles, cardinality sketches, and cluster distance.
+
+Semantic diagnosis answers what the pair means from a security perspective. It should map canonical pairs to threat labels and known case families, then explain why the evidence matters and what should be checked next.
+
+A useful finding should include:
+
+- Severity and confidence.
+- Statistical score and top contributing features.
+- Semantic labels.
+- Mapped real cases.
+- Evidence from the canonical pair or sequence.
+- Recommended mitigation and regression-test target.
+- False-positive notes.
+
+### 4. Maintain case-based regression fixtures
+
+When adding support for a new incident family, add sanitized fixtures and tests proving:
+
+- Secrets and exploit values are masked before persistence or review.
+- Fingerprints are deterministic.
+- Equivalent request/response structures map to the same case label after masking.
+- Route contracts catch unsafe status, schema, auth, egress, or response-data transitions.
+- False-positive notes and safe exceptions are preserved.
+
+The initial real-case document is `docs/REAL_HACKING_CASES_AND_MITIGATIONS.md`.
+
 ## Bootstrap Checklist
 
 1. Create the repository with an empty `main` branch or push this bootstrap commit as `main`.
