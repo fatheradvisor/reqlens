@@ -65,3 +65,81 @@ Replay captured and sanitized traffic for forensic analysis, incident investigat
 - Make fingerprinting deterministic and explainable.
 - Keep replay data clearly separated from production traffic data.
 - Preserve enough structure for incident analysis while removing unnecessary sensitive values.
+
+## Host System Configuration
+
+`reqlens` should be deployable as a local development proxy, sidecar-style service, or production traffic analysis worker. Keep host-specific values outside committed files and feed them through environment variables or a private runtime configuration store.
+
+Recommended host settings:
+
+- `REQLENS_ENV`: `development`, `staging`, or `production`.
+- `REQLENS_LISTEN_ADDR`: proxy or ingestion listener address, for example `127.0.0.1:8080` locally.
+- `REQLENS_CAPTURE_MODE`: `reverse-proxy`, `sidecar`, `log`, or `replay`.
+- `REQLENS_TRUSTED_PROXIES`: comma-separated proxy CIDRs or hostnames whose forwarding headers may be trusted.
+- `REQLENS_STORAGE_DIR`: local directory for sanitized fingerprints, caches, and replay-safe artifacts.
+- `REQLENS_RAW_CAPTURE_ENABLED`: default `false`; raw capture must be deliberately enabled for controlled forensic workflows only.
+- `REQLENS_RETENTION_DAYS`: retention period for sanitized observations and cached analysis results.
+- `REQLENS_REPLAY_ENABLED`: default `false` in production unless replay is isolated from live traffic.
+- `REQLENS_MASKING_PROFILE`: masking profile name, such as `strict`, `balanced`, or `forensic`.
+- `REQLENS_LOG_LEVEL`: `debug`, `info`, `warn`, or `error`.
+
+Host assumptions:
+
+- Treat every deployment host as potentially multi-tenant and avoid world-readable capture directories.
+- Keep raw packet, HAR, and body captures out of normal commits and normal CI artifacts.
+- Prefer append-only audit logs for security-relevant findings and replay decisions.
+- Make local development defaults safe: loopback listener, strict masking, raw capture disabled, and low retention.
+- Production hosts should rotate logs and caches independently from source checkout directories.
+
+## LLM Environment Setup
+
+LLM configuration must be explicit, minimal, and replaceable. The code should support provider-neutral settings first, then provider-specific keys only when required.
+
+Common LLM environment variables:
+
+- `REQLENS_LLM_PROVIDER`: provider name, for example `openai`, `anthropic`, `gemini`, `openrouter`, or a compatible gateway.
+- `REQLENS_LLM_BASE_URL`: optional API base URL for compatible gateways.
+- `REQLENS_LLM_MODEL`: model name used for traffic structure review.
+- `REQLENS_LLM_API_KEY`: primary API key environment variable used by the application.
+- `REQLENS_LLM_TIMEOUT_SECONDS`: request timeout for an LLM analysis call.
+- `REQLENS_LLM_MAX_INPUT_TOKENS`: maximum canonicalized traffic tokens sent in one analysis request.
+- `REQLENS_LLM_MAX_OUTPUT_TOKENS`: maximum response tokens expected from the model.
+- `REQLENS_LLM_CACHE_TTL_SECONDS`: cache lifetime for repeated fingerprint analysis.
+- `REQLENS_LLM_REDACTION_REQUIRED`: default `true`; refuse analysis when masking did not complete.
+- `REQLENS_LLM_SAMPLE_RATE`: percentage or ratio for sampling repeated low-risk structures.
+
+Provider-specific secret names that may be mapped to `REQLENS_LLM_API_KEY` at runtime:
+
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `GEMINI_API_KEY`
+- `OPENROUTER_API_KEY`
+
+## Repository Secrets Policy
+
+Do not commit API keys, provider tokens, Forgejo tokens, webhook secrets, private certificates, captured credentials, cookies, session values, or production configuration files.
+
+Use repository or organization secrets for CI/CD and automation values, including:
+
+- `REQLENS_LLM_API_KEY`
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `GEMINI_API_KEY`
+- `OPENROUTER_API_KEY`
+- `FORGEJO_TOKEN`
+- `REQLENS_WEBHOOK_SECRET`
+
+For local development:
+
+- Commit only examples such as `.env.example`.
+- Keep real values in untracked `.env`, `.env.local`, shell profile, or an external secret manager.
+- If a token is ever posted in a chat or issue, rotate it after the one-time bootstrap task finishes.
+
+## Bootstrap Checklist
+
+1. Create the repository with an empty `main` branch or push this bootstrap commit as `main`.
+2. Copy `.env.example` to a private local env file and fill only local non-secret defaults.
+3. Add real API keys and automation tokens as repository secrets, not as committed files.
+4. Confirm strict masking is enabled before any LLM request is allowed.
+5. Add initial Go modules and packages only after the proxy, fingerprint, masking, cache, and replay boundaries are clear.
+6. Add tests that prove secrets and sensitive body values are masked before storage, replay, or LLM submission.

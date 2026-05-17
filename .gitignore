@@ -1,0 +1,28 @@
+# Local secrets and host-specific config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local runtime state
+.reqlens/
+tmp/
+temp/
+.cache/
+
+# Sensitive captures and replay inputs
+captures/raw/
+captures/private/
+replay/raw/
+*.pcap
+*.pcapng
+*.har
+
+# Build/test output
+bin/
+dist/
+coverage.out
+*.test
