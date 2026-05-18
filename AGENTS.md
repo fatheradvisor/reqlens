@@ -117,7 +117,7 @@ Provider-specific secret names that may be mapped to `REQLENS_LLM_API_KEY` at ru
 
 ## Repository Secrets Policy
 
-Do not commit API keys, provider tokens, Forgejo tokens, webhook secrets, private certificates, captured credentials, cookies, session values, or production configuration files.
+Do not commit API keys, provider tokens, webhook secrets, private certificates, captured credentials, cookies, session values, or production configuration files.
 
 Use repository or organization secrets for CI/CD and automation values, including:
 
@@ -126,7 +126,6 @@ Use repository or organization secrets for CI/CD and automation values, includin
 - `ANTHROPIC_API_KEY`
 - `GEMINI_API_KEY`
 - `OPENROUTER_API_KEY`
-- `FORGEJO_TOKEN`
 - `REQLENS_WEBHOOK_SECRET`
 
 For local development:

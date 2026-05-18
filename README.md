@@ -8,7 +8,7 @@ The repository is currently bootstrapped with project operating guidance in `AGE
 
 1. Copy `.env.example` to an untracked local env file.
 2. Fill only local non-secret defaults in that file.
-3. Put API keys, bot tokens, webhook secrets, and provider credentials in Forgejo repository secrets or another private secret store.
+3. Put API keys, bot tokens, webhook secrets, and provider credentials in repository secrets or another private secret store.
 4. Keep raw traffic captures and replay inputs out of commits.
 
 ## First implementation boundaries
